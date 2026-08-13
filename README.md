@@ -2,6 +2,12 @@
 
 A practical checklist for ComfyUI workflows that fail after import, show missing nodes or models, break after an update, or work locally but fail on RunPod/Vast.ai.
 
+## Free browser scanner
+
+**[Scan a workflow JSON privately in your browser](https://kevin88vvv-droid.github.io/comfyui-workflow-troubleshooting-checklist/)**
+
+The scanner inventories node types and model filenames, flags common absolute paths and likely credential patterns, and does not upload the workflow. It is a heuristic preflight rather than a runtime test.
+
 ## Start with the first failure
 
 Do not debug the final blank image first. Queue the workflow once with batch size `1`, then record:

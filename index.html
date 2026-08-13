@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Free private ComfyUI workflow JSON scanner for node, model, path, and credential risks.">
+  <meta property="og:title" content="ComfyUI Workflow First-Aid Scanner">
+  <meta property="og:description" content="Scan a ComfyUI workflow locally in your browser. No upload, account, or API key.">
+  <meta property="og:image" content="https://public-files.gumroad.com/jt4klrxkfkponi4tyxhzadccub5k">
+  <title>ComfyUI Workflow First-Aid Scanner</title>
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b0d0f;
+      --panel: #13171a;
+      --panel-2: #191e22;
+      --line: #30373c;
+      --text: #f5f7f8;
+      --muted: #aeb8bf;
+      --cyan: #37d4c5;
+      --yellow: #f2c94c;
+      --red: #ff7168;
+      --green: #65d58a;
+      --blue: #77a7ff;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); min-height: 100vh; }
+    button, input { font: inherit; }
+    a { color: inherit; }
+    .topbar { border-bottom: 1px solid var(--line); background: rgba(11, 13, 15, .94); position: sticky; top: 0; z-index: 5; }
+    .topbar-inner { max-width: 1120px; min-height: 58px; margin: auto; padding: 0 22px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 760; }
+    .mark { width: 29px; height: 29px; border: 1px solid var(--cyan); display: grid; place-items: center; background: #10201f; }
+    .privacy { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 13px; }
+    main { max-width: 1120px; margin: auto; padding: 46px 22px 68px; }
+    .intro { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 42px; align-items: center; margin-bottom: 34px; }
+    .eyebrow { color: var(--cyan); font-size: 13px; font-weight: 760; text-transform: uppercase; }
+    h1 { font-size: clamp(38px, 6vw, 72px); line-height: .98; letter-spacing: 0; margin: 12px 0 18px; max-width: 760px; }
+    .lede { color: var(--muted); line-height: 1.65; max-width: 680px; font-size: 17px; }
+    .preview { width: 100%; aspect-ratio: 1; object-fit: cover; border: 1px solid var(--line); background: var(--panel); }
+    .workspace { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(280px, .6fr); border: 1px solid var(--line); background: var(--panel); }
+    .scanner { min-height: 480px; padding: 26px; border-right: 1px solid var(--line); }
+    .side { padding: 26px; background: var(--panel-2); }
+    .section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+    h2 { font-size: 20px; margin: 0; }
+    .badge { font-size: 12px; color: var(--green); border: 1px solid #315b40; padding: 5px 8px; }
+    .dropzone { min-height: 230px; border: 1px dashed #536168; display: grid; place-items: center; text-align: center; padding: 28px; cursor: pointer; background: #101417; transition: border-color .15s, background .15s; }
+    .dropzone:hover, .dropzone.dragging { border-color: var(--cyan); background: #10201f; }
+    .dropzone input { display: none; }
+    .drop-icon { width: 48px; height: 48px; display: grid; place-items: center; margin: 0 auto 15px; border: 1px solid var(--line); }
+    .dropzone strong { display: block; margin-bottom: 7px; }
+    .dropzone span { color: var(--muted); font-size: 13px; }
+    .file-name { margin-top: 12px; color: var(--cyan) !important; word-break: break-word; }
+    .actions { display: flex; gap: 10px; margin-top: 14px; }
+    .button { min-height: 42px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 15px; cursor: pointer; text-decoration: none; font-weight: 700; }
+    .button.primary { background: var(--cyan); border-color: var(--cyan); color: #07100f; }
+    .button:disabled { opacity: .42; cursor: not-allowed; }
+    .results { margin-top: 24px; display: none; }
+    .results.visible { display: block; }
+    .summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--line); }
+    .metric { padding: 15px; border-right: 1px solid var(--line); }
+    .metric:last-child { border-right: 0; }
+    .metric strong { display: block; font-size: 24px; }
+    .metric span { color: var(--muted); font-size: 12px; }
+    .finding { border-bottom: 1px solid var(--line); padding: 15px 0; }
+    .finding:last-child { border-bottom: 0; }
+    .finding-head { display: flex; align-items: center; gap: 9px; font-weight: 750; }
+    .finding p { color: var(--muted); margin: 7px 0 0 25px; line-height: 1.5; word-break: break-word; }
+    .finding.ok .finding-head { color: var(--green); }
+    .finding.warn .finding-head { color: var(--yellow); }
+    .finding.risk .finding-head { color: var(--red); }
+    .side h3 { margin: 0 0 12px; font-size: 15px; }
+    .side ol { padding-left: 20px; color: var(--muted); line-height: 1.65; margin: 0; }
+    .side li + li { margin-top: 9px; }
+    .side hr { border: 0; border-top: 1px solid var(--line); margin: 24px 0; }
+    .clinic { display: none; }
+    .clinic.visible { display: block; }
+    .clinic p { color: var(--muted); line-height: 1.55; font-size: 14px; }
+    .price { font-size: 30px; font-weight: 800; margin: 12px 0; }
+    .fine { color: var(--muted); font-size: 12px; line-height: 1.55; margin-top: 18px; }
+    footer { max-width: 1120px; margin: auto; border-top: 1px solid var(--line); padding: 24px 22px 42px; color: var(--muted); font-size: 13px; display: flex; justify-content: space-between; gap: 18px; }
+    @media (max-width: 780px) {
+      main { padding-top: 30px; }
+      .intro { grid-template-columns: 1fr; }
+      .preview { max-width: 360px; }
+      .workspace { grid-template-columns: 1fr; }
+      .scanner { border-right: 0; border-bottom: 1px solid var(--line); }
+      .summary-grid { grid-template-columns: 1fr 1fr; }
+      .metric:nth-child(2) { border-right: 0; }
+      .metric:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
+      footer { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand"><span class="mark"><i data-lucide="activity"></i></span> Workflow First Aid</div>
+      <div class="privacy"><i data-lucide="shield-check" size="16"></i> Runs locally in your browser</div>
+    </div>
+  </header>
+
+  <main>
+    <section class="intro">
+      <div>
+        <div class="eyebrow">Free ComfyUI JSON diagnostic</div>
+        <h1>Find the first thing worth fixing.</h1>
+        <p class="lede">Drop a ComfyUI workflow JSON to inventory nodes and model references, flag private paths or likely credentials, and prepare a cleaner repair handoff. Nothing is uploaded.</p>
+      </div>
+      <img class="preview" src="https://public-files.gumroad.com/jt4klrxkfkponi4tyxhzadccub5k" alt="ComfyUI workflow repair service preview">
+    </section>
+
+    <section class="workspace">
+      <div class="scanner">
+        <div class="section-head">
+          <h2>Workflow scanner</h2>
+          <span class="badge">Client-side only</span>
+        </div>
+        <label class="dropzone" id="dropzone">
+          <input id="fileInput" type="file" accept="application/json,.json">
+          <div>
+            <span class="drop-icon"><i data-lucide="file-search"></i></span>
+            <strong>Choose or drop a workflow JSON</strong>
+            <span>UI workflow and API prompt formats supported</span>
+            <span class="file-name" id="fileName"></span>
+          </div>
+        </label>
+        <div class="actions">
+          <button class="button primary" id="scanButton" disabled><i data-lucide="scan-search" size="18"></i> Scan workflow</button>
+          <button class="button" id="clearButton" disabled aria-label="Clear selected workflow" title="Clear selected workflow"><i data-lucide="trash-2" size="18"></i></button>
+        </div>
+
+        <div class="results" id="results" aria-live="polite">
+          <div class="summary-grid">
+            <div class="metric"><strong id="nodeCount">0</strong><span>Nodes</span></div>
+            <div class="metric"><strong id="modelCount">0</strong><span>Model refs</span></div>
+            <div class="metric"><strong id="pathCount">0</strong><span>Private paths</span></div>
+            <div class="metric"><strong id="riskCount">0</strong><span>Risk signals</span></div>
+          </div>
+          <div id="findings"></div>
+        </div>
+      </div>
+
+      <aside class="side">
+        <h3>Before you scan</h3>
+        <ol>
+          <li>Use a copy of the workflow.</li>
+          <li>Remove real API keys before sharing the file anywhere.</li>
+          <li>Keep the first ComfyUI error message. JSON alone cannot reveal runtime failures.</li>
+        </ol>
+        <hr>
+        <div class="clinic" id="clinic">
+          <h3>Still broken?</h3>
+          <p>Get a hands-on diagnosis, repaired workflow when technically possible, dependency manifest, and one follow-up fix.</p>
+          <div class="price">US$49</div>
+          <a class="button primary" href="https://kevinspark7706.gumroad.com/l/comfyui-workflow-rescue-clinic?utm_source=github_pages&utm_medium=scanner&utm_campaign=first_aid" target="_blank" rel="noopener">Submit for repair <i data-lucide="arrow-up-right" size="18"></i></a>
+        </div>
+        <p class="fine">This scanner is heuristic. It cannot test Python packages, execute nodes, verify licenses, or guarantee that a workflow is portable.</p>
+      </aside>
+    </section>
+  </main>
+
+  <footer>
+    <span>ComfyUI Workflow First-Aid Scanner</span>
+    <a href="https://github.com/kevin88vvv-droid/comfyui-workflow-troubleshooting-checklist">Troubleshooting checklist and source</a>
+  </footer>
+
+  <script>
+    const fileInput = document.querySelector('#fileInput');
+    const fileName = document.querySelector('#fileName');
+    const scanButton = document.querySelector('#scanButton');
+    const clearButton = document.querySelector('#clearButton');
+    const dropzone = document.querySelector('#dropzone');
+    const results = document.querySelector('#results');
+    const clinic = document.querySelector('#clinic');
+    let selectedFile = null;
+
+    const coreNodes = new Set([
+      'CheckpointLoaderSimple', 'CLIPTextEncode', 'CLIPSetLastLayer', 'VAEDecode', 'VAEEncode',
+      'KSampler', 'KSamplerAdvanced', 'EmptyLatentImage', 'EmptySD3LatentImage', 'SaveImage',
+      'PreviewImage', 'LoadImage', 'LoadImageMask', 'ImageScale', 'ImageScaleBy', 'ImageInvert',
+      'LatentUpscale', 'LatentUpscaleBy', 'LoraLoader', 'ControlNetLoader', 'ControlNetApplyAdvanced',
+      'VAELoader', 'UNETLoader', 'DualCLIPLoader', 'CLIPLoader', 'ModelSamplingFlux', 'SamplerCustom',
+      'BasicScheduler', 'KSamplerSelect', 'RandomNoise', 'CFGGuider', 'BasicGuider', 'EmptyImage',
+      'RepeatLatentBatch', 'ConditioningCombine', 'ConditioningAverage', 'ConditioningSetArea',
+      'ConditioningSetMask', 'ImageBatch', 'ImageCompositeMasked', 'MaskToImage', 'ImageToMask',
+      'GrowMask', 'InvertMask', 'SolidMask', 'FeatherMask', 'LoadUpscaleModel', 'ImageUpscaleWithModel'
+    ]);
+
+    const modelPattern = /[^\s"']+\.(?:safetensors|ckpt|pt|pth|bin|onnx|gguf|vae)(?:\b|$)/gi;
+    const pathPattern = /(?:\/[\w .@-]+){3,}|[A-Za-z]:\\(?:[^\\\r\n"']+\\){2,}[^\r\n"']*/g;
+    const secretPattern = /(?:api[_-]?key|access[_-]?token|bearer|secret|password|webhook)["'\s:=_-]{1,8}[A-Za-z0-9_\-.]{12,}/gi;
+
+    function unique(items) {
+      return [...new Set(items.filter(Boolean))];
+    }
+
+    function collectStrings(value, output = []) {
+      if (typeof value === 'string') output.push(value);
+      else if (Array.isArray(value)) value.forEach(item => collectStrings(item, output));
+      else if (value && typeof value === 'object') Object.values(value).forEach(item => collectStrings(item, output));
+      return output;
+    }
+
+    function inspectWorkflow(data) {
+      let nodeTypes = [];
+      let linkCount = 0;
+      let format = 'Unknown JSON';
+
+      if (Array.isArray(data.nodes)) {
+        format = 'UI workflow';
+        nodeTypes = data.nodes.map(node => node.type || node.class_type).filter(Boolean);
+        linkCount = Array.isArray(data.links) ? data.links.length : 0;
+      } else if (data && typeof data === 'object') {
+        const promptNodes = Object.values(data).filter(item => item && typeof item === 'object' && item.class_type);
+        if (promptNodes.length) {
+          format = 'API prompt';
+          nodeTypes = promptNodes.map(node => node.class_type);
+          linkCount = promptNodes.reduce((sum, node) => sum + Object.values(node.inputs || {}).filter(value => Array.isArray(value) && value.length === 2).length, 0);
+        }
+      }
+
+      const strings = collectStrings(data);
+      const combined = strings.join('\n');
+      const models = unique(strings.flatMap(value => value.match(modelPattern) || []));
+      const paths = unique(combined.match(pathPattern) || []).slice(0, 20);
+      const secrets = unique(combined.match(secretPattern) || []).slice(0, 10);
+      const customCandidates = unique(nodeTypes.filter(type => !coreNodes.has(type))).slice(0, 30);
+
+      return { format, nodeTypes, linkCount, models, paths, secrets, customCandidates };
+    }
+
+    function finding(kind, icon, title, detail) {
+      return `<div class="finding ${kind}"><div class="finding-head"><i data-lucide="${icon}" size="16"></i>${title}</div><p>${detail}</p></div>`;
+    }
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>'"]/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[char]));
+    }
+
+    function render(report) {
+      const riskCount = report.paths.length + report.secrets.length + (report.format === 'Unknown JSON' ? 1 : 0);
+      document.querySelector('#nodeCount').textContent = report.nodeTypes.length;
+      document.querySelector('#modelCount').textContent = report.models.length;
+      document.querySelector('#pathCount').textContent = report.paths.length;
+      document.querySelector('#riskCount').textContent = riskCount;
+
+      const blocks = [];
+      blocks.push(finding(report.format === 'Unknown JSON' ? 'risk' : 'ok', report.format === 'Unknown JSON' ? 'circle-alert' : 'badge-check', `Format: ${escapeHtml(report.format)}`, `${report.nodeTypes.length} nodes and ${report.linkCount} links detected.`));
+      blocks.push(report.models.length
+        ? finding('warn', 'database', `${report.models.length} model reference${report.models.length === 1 ? '' : 's'}`, escapeHtml(report.models.join(', ')))
+        : finding('ok', 'database', 'No model filenames detected', 'Some loaders may store model choices differently; confirm in ComfyUI before handoff.'));
+      blocks.push(report.customCandidates.length
+        ? finding('warn', 'blocks', `${report.customCandidates.length} possible custom-node type${report.customCandidates.length === 1 ? '' : 's'}`, escapeHtml(report.customCandidates.join(', ')))
+        : finding('ok', 'blocks', 'No obvious custom-node types', 'This is a best-effort comparison against common built-in node names.'));
+      blocks.push(report.paths.length
+        ? finding('risk', 'folder-lock', 'Private or absolute paths found', escapeHtml(report.paths.join(', ')))
+        : finding('ok', 'folder-check', 'No obvious private paths', 'No common macOS, Linux, or Windows absolute path pattern was detected.'));
+      blocks.push(report.secrets.length
+        ? finding('risk', 'key-round', 'Possible credentials found', 'Remove and rotate any real credential before sharing this file. Values are intentionally not displayed.')
+        : finding('ok', 'key-round', 'No obvious credential pattern', 'Automated scanning cannot prove a workflow contains no sensitive information.'));
+
+      document.querySelector('#findings').innerHTML = blocks.join('');
+      results.classList.add('visible');
+      clinic.classList.add('visible');
+      lucide.createIcons();
+    }
+
+    function setFile(file) {
+      selectedFile = file || null;
+      fileName.textContent = selectedFile ? selectedFile.name : '';
+      scanButton.disabled = !selectedFile;
+      clearButton.disabled = !selectedFile;
+      results.classList.remove('visible');
+      clinic.classList.remove('visible');
+    }
+
+    fileInput.addEventListener('change', () => setFile(fileInput.files[0]));
+    clearButton.addEventListener('click', () => { fileInput.value = ''; setFile(null); });
+    ['dragenter', 'dragover'].forEach(event => dropzone.addEventListener(event, e => { e.preventDefault(); dropzone.classList.add('dragging'); }));
+    ['dragleave', 'drop'].forEach(event => dropzone.addEventListener(event, e => { e.preventDefault(); dropzone.classList.remove('dragging'); }));
+    dropzone.addEventListener('drop', event => {
+      const file = event.dataTransfer.files[0];
+      if (file) setFile(file);
+    });
+    scanButton.addEventListener('click', async () => {
+      if (!selectedFile) return;
+      try {
+        render(inspectWorkflow(JSON.parse(await selectedFile.text())));
+      } catch (error) {
+        document.querySelector('#findings').innerHTML = finding('risk', 'file-warning', 'Could not read this JSON', escapeHtml(error.message));
+        results.classList.add('visible');
+        clinic.classList.add('visible');
+        lucide.createIcons();
+      }
+    });
+
+    lucide.createIcons();
+  </script>
+</body>
+</html>
